@@ -126,7 +126,7 @@ export function captureInput(canvas: HTMLCanvasElement, send: (event: InputEvent
     }
   }, { passive: false });
   on(canvas, 'contextmenu', event => event.preventDefault());
-  on(window, 'blur', () => { blurAt = performance.now(); release(); });
+  on(window, 'blur', () => { blurAt = performance.now(); releaseGamepad(); release(); });
   on(window, 'focus', () => { lockChangeAt = performance.now(); });
   on(document, 'pointerlockchange', () => {
     lockChangeAt = performance.now();

@@ -191,8 +191,11 @@ export function captureInput(canvas: HTMLCanvasElement, send: (event: InputEvent
       gamepadFrame = requestAnimationFrame(pollGamepads);
       return;
     }
-    if (previousPad !== pad.index) previousPadTime = now;
-    previousPad = pad.index;
+    if (previousPad !== pad.index) {
+      releaseGamepad();
+      previousPad = pad.index;
+      previousPadTime = now;
+    }
     const dt = Math.min(0.05, Math.max(0, (now - previousPadTime) / 1000));
     previousPadTime = now;
     const axes = pad.axes;

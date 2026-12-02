@@ -153,7 +153,7 @@ export function captureInput(canvas: HTMLCanvasElement, send: (event: InputEvent
   // Standard Gamepad API support for Quest/browser controllers and USB gamepads.
   // This feeds the same engine input queue as keyboard/mouse; it does not alter rendering.
   const gamepadHeld = new Map<number, number>();
-  let gamepadFrame = 0, previousPad = -1, lastPadTime = 0;
+  let gamepadFrame = 0, previousPad = -1;
   const DEADZONE = 0.18, LOOK_SPEED = 13;
   const gpKey = (button: number, key: number, down: boolean) => {
     const was = gamepadHeld.get(button);
@@ -222,7 +222,6 @@ export function captureInput(canvas: HTMLCanvasElement, send: (event: InputEvent
     gpMouse(7, MOUSE_KEYS[0], pressed(7)); // RT / fire (left mouse)
     gpKey(2018, 27, pressed(8));       // Back / Escape
     gamepadFrame = requestAnimationFrame(pollGamepads);
-    lastPadTime = performance.now();
   }
   return {
     dispose() {

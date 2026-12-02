@@ -13,6 +13,7 @@ This branch adds conventional Gamepad API input as groundwork. It does **not** a
 ## Why JavaScript-only changes cannot complete full VR
 
 A real first-person VR implementation needs two eye views for every XR frame, using the headset's predicted eye poses and projection matrices. It also needs a render target compatible with the active XR session. The current WASM boundary exposes no way to pass those poses or render separate eye views, and the renderer implementation needed to add those hooks is not present in this repository.
+The public native KisakBlack dependency has an older stereo hook, but it is coupled to NVIDIA's NVAPI stereo handle and driver state (`NvAPI_Stereo_CreateHandleFromIUnknown`, `NvAPI_Stereo_IsActivated`, and `R_StereoActivated`). That is not a WebXR session or a Quest-compatible eye-rendering path, so it cannot be switched on for Quest by setting a browser option.
 
 WebXR controller gamepads are attached to `XRInputSource` objects within an active `XRSession`; they are not generally returned by `navigator.getGamepads()`. The standard Gamepad API support in this branch is therefore a conventional controller fallback, not tracked Touch-controller support.
 

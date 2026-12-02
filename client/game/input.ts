@@ -234,12 +234,22 @@ export function captureInput(canvas: HTMLCanvasElement, send: (event: InputEvent
   }
   return {
     dispose() {
+      if (gamepadFrame) cancelAnimationFrame(gamepadFrame);
+      gamepadFrame = 0;
+      releaseGamepad();
       release();
       listeners.forEach(remove => remove());
     },
     enable(value: boolean) {
       enabled = value;
-      if (!value) release();
+      if (!value) {
+        if (gamepadFrame) cancelAnimationFrame(gamepadFrame);
+        gamepadFrame = 0;
+        releaseGamepad();
+        release();
+      } else if (!gamepadFrame) {
+        gamepadFrame = requestAnimationFrame(pollGamepads);
+      }
     },
     // Frees the cursor for a game menu without sending the game an Escape.
     unlock() {

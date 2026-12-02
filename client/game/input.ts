@@ -150,6 +150,80 @@ export function captureInput(canvas: HTMLCanvasElement, send: (event: InputEvent
       injectedAt = performance.now();
     }, 60);
   });
+  // Standard Gamepad API support for Quest/browser controllers and USB gamepads.
+  // This feeds the same engine input queue as keyboard/mouse; it does not alter rendering.
+  const gamepadHeld = new Map<number, number>();
+  let gamepadFrame = 0, previousPad = -1, lastPadTime = 0;
+  const DEADZONE = 0.18, LOOK_SPEED = 13;
+  const gpKey = (button: number, key: number, down: boolean) => {
+    const was = gamepadHeld.get(button);
+    if (down && was === undefined) {
+      gamepadHeld.set(button, key);
+      send({ kind: 'key', key, down: true });
+    } else if (!down && was !== undefined) {
+      gamepadHeld.delete(button);
+      send({ kind: 'key', key: was, down: false });
+    }
+  };
+  const gpMouse = (button: number, key: number, down: boolean) => {
+    gpKey(1000 + button, key, down);
+  };
+  function pollGamepads() {
+    if (!enabled) {
+      if (gamepadHeld.size) {
+        for (const [button, key] of gamepadHeld) send({ kind: 'key', key, down: false });
+        gamepadHeld.clear();
+      }
+      gamepadFrame = 0;
+      return;
+    }
+    const pads = navigator.getGamepads?.();
+    let pad: Gamepad | null = null;
+    if (pads) {
+      for (const candidate of pads) {
+        if (candidate?.connected && candidate.mapping === 'standard') { pad = candidate; break; }
+      }
+    }
+    if (!pad) {
+      if (previousPad !== -1) {
+        for (const [button, key] of gamepadHeld) send({ kind: 'key', key, down: false });
+        gamepadHeld.clear();
+      }
+      previousPad = -1;
+      gamepadFrame = requestAnimationFrame(pollGamepads);
+      return;
+    }
+    previousPad = pad.index;
+    const axes = pad.axes;
+    const axis = (index: number) => {
+      const value = axes[index] ?? 0;
+      return Math.abs(value) < DEADZONE ? 0 : Math.sign(value) * (Math.abs(value) - DEADZONE) / (1 - DEADZONE);
+    };
+    const menu = hooks.menuOpen();
+    const moveX = axis(0), moveY = axis(1);
+    gpKey(2000, 97, moveX < -0.35); // A
+    gpKey(2001, 100, moveX > 0.35);  // D
+    gpKey(2002, 119, moveY < -0.35); // W
+    gpKey(2003, 115, moveY > 0.35);  // S
+    if (!menu && locked()) {
+      const lookX = axis(2), lookY = axis(3);
+      if (lookX || lookY) send({ kind: 'mouse', dx: lookX * LOOK_SPEED, dy: lookY * LOOK_SPEED });
+    }
+    const pressed = (index: number) => Boolean(pad!.buttons[index]?.pressed || (pad!.buttons[index]?.value ?? 0) > 0.65);
+    // Standard mapping: A jump, B crouch, X reload, Y switch weapon, bumpers sprint/use,
+    // triggers aim/fire. These bindings can be customized in the game's own controls menu.
+    gpKey(2010, 32, pressed(0));       // A / jump
+    gpKey(2011, 159, pressed(1));      // B / crouch
+    gpKey(2012, 114, pressed(2));      // X / reload
+    gpKey(2013, 49, pressed(3));       // Y / weapon slot 1
+    gpKey(2014, 160, pressed(4));      // LB / sprint
+    gpKey(2015, 102, pressed(5));      // RB / use
+    gpMouse(6, MOUSE_KEYS[2], pressed(6)); // LT / aim (right mouse)
+    gpMouse(7, MOUSE_KEYS[0], pressed(7)); // RT / fire (left mouse)
+    gpKey(2018, 27, pressed(8));       // Back / Escape
+    gamepadFrame = requestAnimationFrame(pollGamepads);
+    lastPadTime = performance.now();
+  }
   return {
     dispose() {
       release();
